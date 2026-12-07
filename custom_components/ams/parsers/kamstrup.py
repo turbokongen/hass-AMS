@@ -110,8 +110,6 @@ def parse_data(stored, data, kamstrup_6841138_scale=False):
                                 + "-"
                                 + str(meter_date_time_minute)
                                 + "-"
-                                + str(meter_date_time_minute)
-                                + "-"
                                 + str(meter_date_time_seconds)
                             )
                             han_data[
@@ -335,7 +333,7 @@ def test_valid_data(data, oss):
         )
         return False
 
-    if not data[0] == DEC_FRAME_FLAG and data[-1] == DEC_FRAME_FLAG:
+    if data[0] != DEC_FRAME_FLAG or data[-1] != DEC_FRAME_FLAG:
         _LOGGER.debug(
             "%s Received %s bytes of %s data",
             datetime.now().isoformat(),

@@ -1,0 +1,158 @@
+diff --git a/custom_components/ams/sensor.py b/custom_components/ams/sensor.py
+--- a/custom_components/ams/sensor.py
++++ b/custom_components/ams/sensor.py
+@@ -1,5 +1,6 @@
+ """Support for reading data from a serial port."""
+ import logging
++import math
+ from datetime import timedelta
+ 
+ from homeassistant.components.sensor import (
+@@ -9,7 +10,7 @@
+ )
+ 
+ 
+-from homeassistant.const import STATE_UNKNOWN
++from homeassistant.const import STATE_UNKNOWN, STATE_UNAVAILABLE
+ from homeassistant.core import callback
+ from homeassistant.helpers.dispatcher import async_dispatcher_connect
+ from homeassistant.helpers.restore_state import RestoreEntity
+@@ -110,8 +111,20 @@
+         self._hass = hass
+         self._name = sensor_states.get("name")
+         self._meter_id = self.ams.meter_serial
+-        self._state = None
++        self._state = sensor_states.get("state")
+         self._attributes = {}
++
++        if self._name in ACTIVE_ENERGY_SENSORS:
++            self._attributes.update(ACTIVE_ENERGY_DEFAULT_ATTRS)
++            self._attributes["unit_of_measurement"] = "kWh"
++        elif self._name in REACTIVE_ENERGY_SENSORS:
++            self._attributes.update({
++                "device_class": SensorDeviceClass.REACTIVE_ENERGY,
++                "state_class": SensorStateClass.TOTAL_INCREASING,
++                "unit_of_measurement": "kvarh",
++            })
++
++        self._attributes.update(sensor_states.get("attributes") or {})
+         self._update_properties()
+         _LOGGER.debug("Init %s DUMP sensor_states %s", self._name,
+                       sensor_states)
+@@ -119,9 +132,15 @@
+     def _update_properties(self):
+         """Update all portions of sensor."""
+         try:
+-            self._state = self.ams.sensor_data[self._name].get("state")
+-            self._attributes = self.ams.sensor_data[self._name].get(
+-                "attributes")
++            data = self.ams.sensor_data[self._name]
++            value = data.get("state")
++            if self._name in HOURLY_SENSORS:
++                if value is not None:
++                    self._state = value
++                self._attributes.update(data.get("attributes") or {})
++            else:
++                self._state = value
++                self._attributes = data.get("attributes") or {}
+             self._meter_id = self.ams.meter_serial
+             _LOGGER.debug("Updating sensor %s", self._name)
+         except KeyError:
+@@ -198,42 +217,41 @@
+         await super().async_added_to_hass()
+         async_dispatcher_connect(self._hass, SIGNAL_UPDATE_AMS,
+                                  self._update_callback)
++        # Only hourly cumulative energy sensors need restoration.
++        if self._name not in HOURLY_SENSORS or self._state is not None:
++            return
++
+         old_state = await self.async_get_last_state()
+-
+-        if old_state is not None and self._name and self._name in (
+-                HOURLY_SENSORS):
+-            if dt_utils.utcnow() - old_state.last_changed < timedelta(
+-                    minutes=60):
+-                if old_state.state == STATE_UNKNOWN:
+-                    _LOGGER.debug(
+-                        "%s state is unknown, this typically happens if "
+-                        "ha never never got the real state of %s and the "
+-                        "users restart ha",
+-                        self._name,
+-                        self._name,
+-                    )
+-                else:
+-                    _LOGGER.debug(
+-                        "The state for %s was set less then a hour ago,"
+-                        " so its still correct. Restoring state to %s with"
+-                        " attrs %s",
+-                        self._name,
+-                        old_state.state,
+-                        old_state.attributes,
+-                    )
+-                    self._state = old_state.state
+-                    self._attributes = old_state.attributes
+-                    self.async_write_ha_state()
+-            else:
+-                # I'll rather have unknown then wrong values.
+-                _LOGGER.debug(
+-                    "The old state %s was set more then 60 minutes ago %s,"
+-                    " ignoring it.",
+-                    old_state.state,
+-                    old_state.last_changed,
+-                )
+-        else:
+-            _LOGGER.debug("Skipping restore state for %s", self._name)
++        if old_state is None or old_state.state in (
++                STATE_UNKNOWN, STATE_UNAVAILABLE):
++            return
++
++        # A telegram may have arrived while awaiting the restore state.
++        self._update_properties()
++        if self._state is not None:
++            return
++
++        # Cumulative counters can remain unchanged for long periods.
++        if dt_utils.utcnow() - old_state.last_updated >= timedelta(
++                minutes=60):
++            _LOGGER.debug(
++                "Previous state for %s is older than 60 minutes",
++                self._name,
++            )
++            return
++
++        try:
++            restored_value = float(old_state.state)
++        except (TypeError, ValueError):
++            return
++        if not math.isfinite(restored_value) or restored_value < 0:
++            return
++
++        self._state = restored_value
++        self._attributes.update(old_state.attributes)
++        _LOGGER.debug("Restored hourly sensor %s to %s",
++                      self._name, restored_value)
++        self.async_write_ha_state()
+ 
+     @callback
+     def _update_callback(self):
+diff --git a/custom_components/ams/parsers/kamstrup.py b/custom_components/ams/parsers/kamstrup.py
+--- a/custom_components/ams/parsers/kamstrup.py
++++ b/custom_components/ams/parsers/kamstrup.py
+@@ -109,8 +109,6 @@
+                                 + "-"
+                                 + str(meter_date_time_minute)
+                                 + "-"
+-                                + str(meter_date_time_minute)
+-                                + "-"
+                                 + str(meter_date_time_seconds)
+                             )
+                             han_data[
+@@ -323,7 +321,7 @@
+         )
+         return False
+ 
+-    if not data[0] == DEC_FRAME_FLAG and data[-1] == DEC_FRAME_FLAG:
++    if data[0] != DEC_FRAME_FLAG or data[-1] != DEC_FRAME_FLAG:
+         _LOGGER.debug(
+             "%s Received %s bytes of %s data",
+             datetime.now().isoformat(),
