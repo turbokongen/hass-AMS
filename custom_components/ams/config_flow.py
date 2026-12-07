@@ -54,7 +54,6 @@ class AmsFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     """Config flow for AMS."""
 
     VERSION = 1
-    CONNECTION_CLASS = config_entries.CONN_CLASS_LOCAL_PUSH
 
     @staticmethod
     @callback
