@@ -20,9 +20,107 @@ def test_aidon_hourly():
     meter_data, _ = parser.parse_data({}, pkg)
 
     # Test for some parsed values
-    assert meter_data['ams_active_power_import']['state'] == 1769, "Parsed ams_active_power_import is not correct"
-    assert meter_data['ams_active_power_import']['attributes']['unit_of_measurement'] == "W", "Missing attribute"
-    assert meter_data['ams_active_energy_import']['state'] == 94064.59, "Parsed ams_active_energy_import is not correct"
+    d = meter_data['ams_active_power_import']
+    a = d['attributes']
+    assert d['state'] == 1769
+    assert a['unit_of_measurement'] == 'W'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.POWER
+
+    d = meter_data['ams_active_power_export']
+    a = d['attributes']
+    assert d['state'] == 0
+    assert a['unit_of_measurement'] == 'W'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.POWER
+
+    d = meter_data['ams_reactive_power_import']
+    a = d['attributes']
+    assert d['state'] == 0
+    assert a['unit_of_measurement'] == 'VAr'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.REACTIVE_POWER
+
+    d = meter_data['ams_reactive_power_export']
+    a = d['attributes']
+    assert d['state'] == 947
+    assert a['unit_of_measurement'] == 'VAr'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.REACTIVE_POWER
+
+    d = meter_data['ams_current_l1']
+    a = d['attributes']
+    assert d['state'] == 4.6
+    assert a['unit_of_measurement'] == 'A'
+    assert a['icon'] == 'mdi:current-ac'
+    assert a['device_class'] == SensorDeviceClass.CURRENT
+
+    d = meter_data['ams_current_l2']
+    a = d['attributes']
+    assert d['state'] == 0.3
+    assert a['unit_of_measurement'] == 'A'
+    assert a['icon'] == 'mdi:current-ac'
+    assert a['device_class'] == SensorDeviceClass.CURRENT
+
+    d = meter_data['ams_current_l3']
+    a = d['attributes']
+    assert d['state'] == 3.2
+    assert a['unit_of_measurement'] == 'A'
+    assert a['icon'] == 'mdi:current-ac'
+    assert a['device_class'] == SensorDeviceClass.CURRENT
+
+    d = meter_data['ams_voltage_l1']
+    a = d['attributes']
+    assert d['state'] == 244.5
+    assert a['unit_of_measurement'] == 'V'
+    assert a['icon'] == 'mdi:flash'
+    assert a['device_class'] == SensorDeviceClass.VOLTAGE
+
+    d = meter_data['ams_voltage_l2']
+    a = d['attributes']
+    assert d['state'] == 245.7
+    assert a['unit_of_measurement'] == 'V'
+    assert a['icon'] == 'mdi:flash'
+    assert a['device_class'] == SensorDeviceClass.VOLTAGE
+
+    d = meter_data['ams_voltage_l3']
+    a = d['attributes']
+    assert d['state'] == 244.6
+    assert a['unit_of_measurement'] == 'V'
+    assert a['icon'] == 'mdi:flash'
+    assert a['device_class'] == SensorDeviceClass.VOLTAGE
+
+    d = meter_data['ams_active_energy_import']
+    a = d['attributes']
+    assert d['state'] == 94064.59
+    assert a['unit_of_measurement'] == 'kWh'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.ENERGY
+    assert a['state_class'] == SensorStateClass.TOTAL_INCREASING
+
+    d = meter_data['ams_active_energy_export']
+    a = d['attributes']
+    assert d['state'] == 0.0
+    assert a['unit_of_measurement'] == 'kWh'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.ENERGY
+    assert a['state_class'] == SensorStateClass.TOTAL_INCREASING
+
+    d = meter_data['ams_reactive_energy_import']
+    a = d['attributes']
+    assert d['state'] == 7.51
+    assert a['unit_of_measurement'] == 'kvarh'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.REACTIVE_ENERGY
+    assert a['state_class'] == SensorStateClass.TOTAL_INCREASING
+
+    d = meter_data['ams_reactive_energy_export']
+    a = d['attributes']
+    assert d['state'] == 9770.64
+    assert a['unit_of_measurement'] == 'kvarh'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.REACTIVE_ENERGY
+    assert a['state_class'] == SensorStateClass.TOTAL_INCREASING
 
     # Test for missing keys and some attributes
     for k in ['ams_active_power_import', 'ams_active_power_export', 'ams_reactive_power_import',
@@ -32,6 +130,14 @@ def test_aidon_hourly():
         assert k in meter_data, "Key missing in parsed data"
         assert meter_data[k]['attributes']['meter_manufacturer'] == "AIDON_V0001", "Missing attribute"
         assert 'unit_of_measurement' in meter_data[k]['attributes'], "Missing attribute"
+
+    # Test for missing keys and some other attributes
+    for k in ['ams_active_energy_import', 'ams_active_energy_export',
+              'ams_reactive_energy_import', 'ams_reactive_energy_export']:
+        a = meter_data[k]['attributes']
+        assert a['meter_type'] == "6534 3-phase Meter with CB and Neutral Current Measurement", "Missing attribute"
+        assert a['meter_serial'] == "7359992895913195", "Missing attribute"
+        assert a['meter_date_time'] == "2020-7-21-21-00-00-00", "Missing attribute"
 
 
 def test_aidon_short():
@@ -43,10 +149,77 @@ def test_aidon_short():
     meter_data, _ = parser.parse_data({}, pkg)
 
     # Test for some parsed values
-    assert meter_data['ams_active_power_import']['state'] == 6942, "Parsed ams_active_power_import is not correct"
-    assert meter_data['ams_active_power_import']['attributes']['unit_of_measurement'] == "W", "Missing attribute"
-    assert meter_data['ams_active_power_import']['attributes']['state_class'] == SensorStateClass.MEASUREMENT, "Missing state class attribute"
-    assert meter_data['ams_active_power_import']['attributes']['device_class'] == SensorDeviceClass.POWER, "Missing device class attribute"
+    d = meter_data['ams_active_power_import']
+    a = d['attributes']
+    assert d['state'] == 6942
+    assert a['unit_of_measurement'] == 'W'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.POWER
+    assert a['state_class'] == SensorStateClass.MEASUREMENT
+
+    d = meter_data['ams_active_power_export']
+    a = d['attributes']
+    assert d['state'] == 0
+    assert a['unit_of_measurement'] == 'W'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.POWER
+    assert a['state_class'] == SensorStateClass.MEASUREMENT
+
+    d = meter_data['ams_reactive_power_import']
+    a = d['attributes']
+    assert d['state'] == 0
+    assert a['unit_of_measurement'] == 'VAr'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.REACTIVE_POWER
+
+    d = meter_data['ams_reactive_power_export']
+    a = d['attributes']
+    assert d['state'] == 630
+    assert a['unit_of_measurement'] == 'VAr'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.REACTIVE_POWER
+
+    d = meter_data['ams_current_l1']
+    a = d['attributes']
+    assert d['state'] == 19.3
+    assert a['unit_of_measurement'] == 'A'
+    assert a['icon'] == 'mdi:current-ac'
+    assert a['device_class'] == SensorDeviceClass.CURRENT
+
+    d = meter_data['ams_current_l2']
+    a = d['attributes']
+    assert d['state'] == 2.3
+    assert a['unit_of_measurement'] == 'A'
+    assert a['icon'] == 'mdi:current-ac'
+    assert a['device_class'] == SensorDeviceClass.CURRENT
+
+    d = meter_data['ams_current_l3']
+    a = d['attributes']
+    assert d['state'] == 8.1
+    assert a['unit_of_measurement'] == 'A'
+    assert a['icon'] == 'mdi:current-ac'
+    assert a['device_class'] == SensorDeviceClass.CURRENT
+
+    d = meter_data['ams_voltage_l1']
+    a = d['attributes']
+    assert d['state'] == 234.3
+    assert a['unit_of_measurement'] == 'V'
+    assert a['icon'] == 'mdi:flash'
+    assert a['device_class'] == SensorDeviceClass.VOLTAGE
+
+    d = meter_data['ams_voltage_l2']
+    a = d['attributes']
+    assert d['state'] == 238.3
+    assert a['unit_of_measurement'] == 'V'
+    assert a['icon'] == 'mdi:flash'
+    assert a['device_class'] == SensorDeviceClass.VOLTAGE
+
+    d = meter_data['ams_voltage_l3']
+    a = d['attributes']
+    assert d['state'] == 235.6
+    assert a['unit_of_measurement'] == 'V'
+    assert a['icon'] == 'mdi:flash'
+    assert a['device_class'] == SensorDeviceClass.VOLTAGE
 
     # Test for missing keys and some attributes
     for k in ['ams_active_power_import', 'ams_active_power_export', 'ams_reactive_power_import',
@@ -74,13 +247,18 @@ def test_aidon_mini():
                 'obis_code': '1.0.1.7.0.255',
                 'meter_serial': '7359992921288181',
                 'unit_of_measurement': 'W',
-                'icon': 'mdi:gauge'
+                'icon': 'mdi:gauge',
+                'device_class': SensorDeviceClass.POWER
             }
         }
     }
     meter_data, _ = parser.parse_data(fixture_aidon_stored, pkg)
-    assert meter_data['ams_active_power_import']['state'] == 734, "Parsed ams_active_power_import is not correct"
-    assert meter_data['ams_active_power_import']['attributes']['unit_of_measurement'] == "W", "Missing attribute"
+    d = meter_data['ams_active_power_import']
+    a = d['attributes']
+    assert d['state'] == 734
+    assert a['unit_of_measurement'] == 'W'
+    assert a['icon'] == 'mdi:gauge'
+    assert a['device_class'] == SensorDeviceClass.POWER
 
 
 def test_aidon_invalid_packet_size():
