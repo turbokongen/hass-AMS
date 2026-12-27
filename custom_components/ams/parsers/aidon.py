@@ -10,8 +10,6 @@ from custom_components.ams.parsers import (byte_decode,
                                            field_type,
                                            signed_decode)
 from custom_components.ams.const import (
-    ACTIVE_ENERGY_SENSORS,
-    ACTIVE_POWER_SENSORS,
     ATTR_DEVICE_CLASS,
     ATTR_STATE_CLASS,
     DATA_FLAG,
@@ -28,6 +26,8 @@ from custom_components.ams.const import (
     LIST_TYPE_MINI,
     METER_TYPE,
     SENSOR_ATTR,
+    SENSOR_DEVICE_CLASS_MAP,
+    SENSOR_STATE_CLASS_MAP,
     SENSOR_COMMON_OBIS_MAP,
     SENSOR_ICON,
     SENSOR_ICON_MAP,
@@ -37,10 +37,6 @@ from custom_components.ams.const import (
     SENSOR_UOM,
     UNKNOWN_METER,
     WEEKDAY_MAPPING,
-)
-from homeassistant.components.sensor import (
-    SensorDeviceClass,
-    SensorStateClass
 )
 _LOGGER = logging.getLogger(__name__)
 
@@ -96,15 +92,15 @@ def parse_data(stored, data):
                                 SENSOR_ICON: (
                                     "mdi:" + SENSOR_ICON_MAP.get(
                                         key)),
+                                ATTR_DEVICE_CLASS: SENSOR_DEVICE_CLASS_MAP.get(
+                                    key
+                                ),
                             },
                         }
-                        if key in ACTIVE_POWER_SENSORS:
+                        if key in SENSOR_STATE_CLASS_MAP.keys():
                             sensor_data[key][SENSOR_ATTR][
-                                ATTR_STATE_CLASS] = (
-                                        SensorStateClass.MEASUREMENT)
-                            sensor_data[key][SENSOR_ATTR][
-                                ATTR_DEVICE_CLASS] = (
-                                    SensorDeviceClass.POWER)
+                                ATTR_STATE_CLASS
+                            ] = SENSOR_STATE_CLASS_MAP.get(key)
                         _LOGGER.debug(
                             "%s, OBIS:%s, Index:%s, Type:%s Double OBIS",
                             key, item, (i, i + len(item)),
@@ -278,26 +274,18 @@ def parse_data(stored, data):
                                     SENSOR_ICON: (
                                         "mdi:" +
                                         SENSOR_ICON_MAP.get(key)),
+                                    ATTR_DEVICE_CLASS:
+                                        SENSOR_DEVICE_CLASS_MAP.get(key),
                                 },
                             }
-                            if key in ACTIVE_POWER_SENSORS:
+                            if key in SENSOR_STATE_CLASS_MAP.keys():
                                 sensor_data[key][SENSOR_ATTR][
-                                    ATTR_STATE_CLASS] = (
-                                        SensorStateClass.MEASUREMENT)
-                                sensor_data[key][SENSOR_ATTR][
-                                    ATTR_DEVICE_CLASS] = (
-                                        SensorDeviceClass.POWER)
+                                    ATTR_STATE_CLASS
+                                ] = SENSOR_STATE_CLASS_MAP.get(key)
                             if key in HOURLY_SENSORS:
                                 sensor_data[key][SENSOR_ATTR][
                                     HAN_METER_DATETIME] = han_data[
                                         HAN_METER_DATETIME]
-                                sensor_data[key][SENSOR_ATTR][
-                                    ATTR_DEVICE_CLASS] = (
-                                        SensorDeviceClass.ENERGY)
-                                if key in ACTIVE_ENERGY_SENSORS:
-                                    sensor_data[key][SENSOR_ATTR][
-                                        ATTR_STATE_CLASS] = (
-                                            SensorStateClass.TOTAL_INCREASING)
                             _LOGGER.debug(
                                 "Value double OBIS type  6: %s, Index:%s",
                                 han_data[key], (v_start, v_stop)
@@ -341,6 +329,8 @@ def parse_data(stored, data):
                                     SENSOR_ICON: (
                                         "mdi:" +
                                         SENSOR_ICON_MAP.get(key)),
+                                    ATTR_DEVICE_CLASS:
+                                        SENSOR_DEVICE_CLASS_MAP.get(key),
                                 },
 
                             }
@@ -380,6 +370,8 @@ def parse_data(stored, data):
                             SENSOR_UOM: SENSOR_UNIT.get(key),
                             SENSOR_ICON: (
                                 "mdi:" + SENSOR_ICON_MAP.get(key)),
+                            ATTR_DEVICE_CLASS: (
+                                SENSOR_DEVICE_CLASS_MAP.get(key)),
                         },
 
                     }
